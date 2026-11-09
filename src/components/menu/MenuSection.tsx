@@ -29,7 +29,7 @@ export function MenuSection({ id, category, onOpen, onQuickAdd }: MenuSectionPro
   });
 
   return (
-    <section id={id} className="flex flex-col gap-5">
+    <section id={id} className="scroll-mt-6 flex flex-col gap-5">
       <div className="flex flex-col gap-2">
         <div className="flex items-end justify-between gap-4">
           <h2 className="font-display text-[60px] leading-none tracking-wide text-brand-red uppercase">
