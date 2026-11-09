@@ -86,36 +86,3 @@
     scroll-behavior: auto !important;
   }
 }
-
-/* ===== LEGADO (telas antigas) — REMOVER na Task 24 ===== */
-@theme {
-  --color-popRed: #b92526;
-  --color-popYellow: #f0df5a;
-  --color-popBlack: #000000;
-  --color-popWhite: #ffffff;
-  --font-bangers: var(--font-bangers), cursive;
-  --font-nunito: var(--font-nunito), sans-serif;
-  --shadow-pop: 4px 4px 0px #000000;
-  --shadow-pop-hover: 6px 6px 0px #000000;
-  --shadow-pop-active: 0px 0px 0px #000000;
-}
-
-@layer utilities {
-  .bg-halftone {
-    background-image:
-      radial-gradient(#b92526 20%, transparent 20%),
-      radial-gradient(#f0df5a 20%, transparent 20%);
-    background-position:
-      0 0,
-      10px 10px;
-    background-size: 20px 20px;
-  }
-  .bg-halftone-overlay {
-    background: linear-gradient(45deg, rgba(185, 37, 38, 0.8), rgba(240, 223, 90, 0.4));
-  }
-  .text-pop-stroke {
-    -webkit-text-stroke: 1.5px #000;
-    text-shadow: 3px 3px 0px #000;
-  }
-}
-/* ===== fim do LEGADO ===== */
