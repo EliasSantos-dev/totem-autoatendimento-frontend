@@ -1,11 +1,8 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { motion } from "framer-motion";
-import { Check, X, Loader2, AlertTriangle } from "lucide-react";
-
-const BACKEND_URL =
-  process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:4000";
+import { Check, LoaderCircle, TriangleAlert, X } from "lucide-react";
+import { BACKEND_URL } from "@/lib/api";
 
 interface HealthCheck {
   key: string;
@@ -23,9 +20,9 @@ interface HealthReport {
 type Status = "loading" | "ok" | "down" | "unreachable";
 
 /**
- * Porteiro do totem: só libera o app quando o backend reporta todos os serviços
- * CRÍTICOS no ar (Mongo, Saipos, AbacatePay). Enquanto não, mostra uma tela de
- * diagnóstico amigável (para o operador resolver) e re-tenta sozinho.
+ * Porteiro do totem: só libera o app quando o backend reporta os serviços
+ * CRÍTICOS no ar (Mongo, Saipos, AbacatePay). Enquanto isso mostra um
+ * diagnóstico para o operador e re-tenta a cada 5s.
  */
 export function HealthGate({ children }: { children: React.ReactNode }) {
   const [report, setReport] = useState<HealthReport | null>(null);
@@ -56,17 +53,10 @@ export function HealthGate({ children }: { children: React.ReactNode }) {
   }, []);
 
   if (status === "ok") return <>{children}</>;
-
   return <DiagnosticScreen status={status} report={report} />;
 }
 
-function DiagnosticScreen({
-  status,
-  report,
-}: {
-  status: Status;
-  report: HealthReport | null;
-}) {
+function DiagnosticScreen({ status, report }: { status: Status; report: HealthReport | null }) {
   const title =
     status === "loading"
       ? "INICIANDO O TOTEM..."
@@ -75,87 +65,66 @@ function DiagnosticScreen({
         : "ESTAMOS QUASE LÁ!";
 
   return (
-    <main className="relative flex flex-col items-center justify-center min-h-screen bg-popYellow overflow-hidden p-8">
-      <div className="absolute inset-0 bg-halftone opacity-5 pointer-events-none" />
-
-      <motion.div
-        initial={{ scale: 0.9, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        transition={{ type: "spring", stiffness: 120, damping: 18 }}
-        className="z-10 w-full max-w-2xl bg-popWhite border-[6px] border-popBlack rounded-[2.5rem] shadow-[12px_12px_0_0_#000] overflow-hidden"
-      >
-        {/* Header */}
-        <div className="bg-popRed border-b-[6px] border-popBlack px-8 py-6 flex items-center gap-4">
-          <Loader2 size={44} strokeWidth={3} className="text-popYellow animate-spin" />
-          <h1 className="font-bangers text-[2.75rem] leading-none tracking-wide text-popYellow text-pop-stroke">
-            {title}
-          </h1>
+    <main className="min-h-dvh bg-brand-yellow flex items-center justify-center p-10">
+      <div className="w-full max-w-[880px] bg-card border-[5px] border-ink rounded-[40px] shadow-hard-lg overflow-hidden">
+        <div className="bg-brand-red border-b-[5px] border-ink px-10 py-7 flex items-center gap-5">
+          <LoaderCircle size={48} strokeWidth={3} className="text-brand-yellow animate-spin" />
+          <h1 className="font-display text-[56px] leading-none tracking-wide text-brand-yellow">{title}</h1>
         </div>
 
-        <div className="p-8 flex flex-col gap-4">
+        <div className="p-10 flex flex-col gap-4">
           {status === "unreachable" ? (
             <div className="flex flex-col items-center text-center gap-4 py-6">
-              <AlertTriangle size={72} strokeWidth={2.5} className="text-popRed" />
-              <p className="font-nunito text-2xl font-bold text-popBlack">
-                O servidor do totem não respondeu.
-              </p>
-              <p className="font-nunito text-lg text-gray-600">
-                Verifique se o <b>backend</b> está rodando (PM2) e se o MongoDB
-                está ativo. Tentando reconectar...
+              <TriangleAlert size={80} strokeWidth={2.5} className="text-brand-red" />
+              <p className="font-ui font-black text-[30px] text-ink">O servidor do totem não respondeu.</p>
+              <p className="font-ui font-bold text-[22px] text-muted">
+                Verifique se o backend está rodando (PM2) e se o MongoDB está ativo.
               </p>
             </div>
           ) : (
             <>
-              <p className="font-nunito text-xl font-bold text-gray-600 text-center mb-2">
+              <p className="font-ui font-bold text-[22px] text-muted text-center mb-2">
                 Verificando os sistemas do totem antes de abrir:
               </p>
               {(report?.checks ?? []).map((c) => (
                 <div
                   key={c.key}
-                  className={`flex items-center gap-4 p-4 rounded-2xl border-[4px] ${
+                  className={`flex items-center gap-4 p-4 rounded-2xl border-[3px] ${
                     c.ok
-                      ? "border-green-600 bg-green-50"
+                      ? "border-success bg-success/10"
                       : c.critical
-                        ? "border-popRed bg-red-50"
-                        : "border-yellow-500 bg-yellow-50"
+                        ? "border-brand-red bg-brand-red/10"
+                        : "border-ink bg-brand-yellow/40"
                   }`}
                 >
                   <span
-                    className={`shrink-0 w-11 h-11 rounded-full border-[3px] border-popBlack flex items-center justify-center ${
-                      c.ok ? "bg-green-500" : c.critical ? "bg-popRed" : "bg-yellow-400"
+                    className={`shrink-0 w-12 h-12 rounded-full border-[2.5px] border-ink flex items-center justify-center ${
+                      c.ok ? "bg-success" : c.critical ? "bg-brand-red" : "bg-brand-yellow"
                     }`}
                   >
                     {c.ok ? (
-                      <Check size={24} strokeWidth={4} className="text-white" />
+                      <Check size={26} strokeWidth={3} className="text-card" />
                     ) : (
-                      <X size={24} strokeWidth={4} className="text-white" />
+                      <X size={26} strokeWidth={3} className={c.critical ? "text-card" : "text-ink"} />
                     )}
                   </span>
                   <div className="flex flex-col min-w-0">
-                    <span className="font-bangers text-2xl tracking-wide text-popBlack leading-none">
+                    <span className="font-ui font-black text-[26px] text-ink">
                       {c.label}
-                      {!c.critical && (
-                        <span className="ml-2 font-nunito text-xs font-bold text-yellow-700 uppercase">
-                          (opcional)
-                        </span>
-                      )}
+                      {!c.critical && <span className="ml-2 font-bold text-base text-muted">(opcional)</span>}
                     </span>
-                    {!c.ok && c.detail && (
-                      <span className="font-nunito text-base font-bold text-gray-600">
-                        {c.detail}
-                      </span>
-                    )}
+                    {!c.ok && c.detail && <span className="font-ui font-bold text-lg text-muted">{c.detail}</span>}
                   </div>
                 </div>
               ))}
             </>
           )}
 
-          <p className="font-nunito text-base text-gray-400 text-center mt-2 animate-pulse">
-            Tentando novamente automaticamente...
+          <p className="font-ui font-bold text-lg text-muted text-center mt-2">
+            Tentando novamente a cada 5 segundos.
           </p>
         </div>
-      </motion.div>
+      </div>
     </main>
   );
 }
