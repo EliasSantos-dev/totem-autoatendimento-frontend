@@ -23,6 +23,7 @@ import { Providers } from "@/components/providers";
 import { IdleTimerProvider } from "@/components/IdleTimerProvider";
 import { LanguageProvider } from "@/lib/i18n/i18n";
 import { HealthGate } from "@/components/HealthGate";
+import { CartProvider } from "@/lib/cart/CartProvider";
 
 export default function RootLayout({
   children,
@@ -37,7 +38,9 @@ export default function RootLayout({
         <Providers>
           <LanguageProvider>
             <HealthGate>
-              <IdleTimerProvider>{children}</IdleTimerProvider>
+              <CartProvider>
+                <IdleTimerProvider>{children}</IdleTimerProvider>
+              </CartProvider>
             </HealthGate>
           </LanguageProvider>
         </Providers>
