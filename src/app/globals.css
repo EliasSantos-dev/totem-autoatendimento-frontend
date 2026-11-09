@@ -1,5 +1,93 @@
 @import "tailwindcss";
 
+/* ===== Tokens do remodel pop-art ===== */
+@theme {
+  --color-brand-red: #b92526;
+  --color-brand-red-deep: #8f1c1d;
+  --color-brand-yellow: #f0df5a;
+  --color-ink: #1a1414;
+  --color-paper: #fff8ea;
+  --color-card: #ffffff;
+  --color-muted: #6b5e52;
+  --color-success: #2f8f4e;
+
+  --shadow-hard-xs: 3px 3px 0 0 #1a1414;
+  --shadow-hard-sm: 4px 4px 0 0 #1a1414;
+  --shadow-hard: 6px 6px 0 0 #1a1414;
+  --shadow-hard-lg: 12px 12px 0 0 #1a1414;
+
+  --animate-timer: shrink-x 6s linear forwards;
+
+  @keyframes shrink-x {
+    from {
+      transform: scaleX(1);
+    }
+    to {
+      transform: scaleX(0);
+    }
+  }
+}
+
+/* `inline`: a var do next/font (definida no <body>) é resolvida no próprio elemento. */
+@theme inline {
+  --font-display: var(--font-bangers), cursive;
+  --font-ui: var(--font-nunito), sans-serif;
+}
+
+@layer base {
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100dvh;
+    background: var(--color-paper);
+    color: var(--color-ink);
+  }
+
+  /* Kiosk: sem seleção, sem highlight de toque, sem barra de rolagem visível */
+  * {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  *::-webkit-scrollbar {
+    display: none;
+  }
+  input,
+  textarea {
+    user-select: auto;
+  }
+}
+
+@layer utilities {
+  /* Feedback de toque: afunda e perde a sombra dura */
+  .press {
+    transition:
+      transform 120ms ease,
+      box-shadow 120ms ease;
+  }
+  .press:active:not(:disabled) {
+    transform: translate(3px, 3px);
+    box-shadow: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ===== LEGADO (telas antigas) — REMOVER na Task 24 ===== */
 @theme {
   --color-popRed: #b92526;
   --color-popYellow: #f0df5a;
@@ -12,42 +100,8 @@
   --shadow-pop-active: 0px 0px 0px #000000;
 }
 
-@layer base {
-  body,
-  html {
-    @apply m-0 p-0 w-full min-h-screen bg-popWhite text-popBlack scroll-smooth;
-    user-select: none; /* Previne seleção de texto no Totem */
-  }
-
-  /* Kiosk mode safety */
-  * {
-    -webkit-touch-callout: none;
-    -webkit-user-select: none;
-    user-select: none;
-    -webkit-tap-highlight-color: transparent; /* Remove highlight chato no clique do Android/Windows Touch */
-    scrollbar-width: none; /* Totem é touch: scroll por arrasto, sem barra visível (Firefox) */
-    -ms-overflow-style: none; /* Edge/IE antigo */
-  }
-
-  /* Esconde a barra de rolagem em todos os contêineres (Chrome/Safari/Edge) */
-  *::-webkit-scrollbar {
-    display: none;
-  }
-
-  /* Permite touch nos inputs */
-  input,
-  textarea {
-    user-select: auto;
-  }
-}
-
 @layer utilities {
   .bg-halftone {
-    background: radial-gradient(
-      circle at center,
-      var(--tw-gradient-from) 0%,
-      var(--tw-gradient-to) 100%
-    );
     background-image:
       radial-gradient(#b92526 20%, transparent 20%),
       radial-gradient(#f0df5a 20%, transparent 20%);
@@ -56,31 +110,12 @@
       10px 10px;
     background-size: 20px 20px;
   }
-
-  /* Overlay para suavizar e pulsar fundo */
   .bg-halftone-overlay {
-    background: linear-gradient(
-      45deg,
-      rgba(185, 37, 38, 0.8),
-      rgba(240, 223, 90, 0.4)
-    );
-    animation: pulseBackground 10s ease-in-out infinite;
+    background: linear-gradient(45deg, rgba(185, 37, 38, 0.8), rgba(240, 223, 90, 0.4));
   }
-
   .text-pop-stroke {
     -webkit-text-stroke: 1.5px #000;
     text-shadow: 3px 3px 0px #000;
   }
 }
-
-@keyframes pulseBackground {
-  0% {
-    opacity: 0.8;
-  }
-  50% {
-    opacity: 0.5;
-  }
-  100% {
-    opacity: 0.8;
-  }
-}
+/* ===== fim do LEGADO ===== */

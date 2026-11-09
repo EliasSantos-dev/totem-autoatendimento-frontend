@@ -1,6 +1,11 @@
 import type { Metadata } from "next";
 import { Bangers, Nunito } from "next/font/google";
 import "./globals.css";
+import { Providers } from "@/components/providers";
+import { IdleTimerProvider } from "@/components/IdleTimerProvider";
+import { LanguageProvider } from "@/lib/i18n/i18n";
+import { HealthGate } from "@/components/HealthGate";
+import { CartProvider } from "@/lib/cart/CartProvider";
 
 const bangers = Bangers({
   weight: "400",
@@ -9,7 +14,7 @@ const bangers = Bangers({
 });
 
 const nunito = Nunito({
-  weight: ["400", "700", "900"],
+  weight: ["400", "600", "700", "800", "900"],
   subsets: ["latin"],
   variable: "--font-nunito",
 });
@@ -19,12 +24,6 @@ export const metadata: Metadata = {
   description: "Totem de Autoatendimento 90s Burgers",
 };
 
-import { Providers } from "@/components/providers";
-import { IdleTimerProvider } from "@/components/IdleTimerProvider";
-import { LanguageProvider } from "@/lib/i18n/i18n";
-import { HealthGate } from "@/components/HealthGate";
-import { CartProvider } from "@/lib/cart/CartProvider";
-
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -33,7 +32,7 @@ export default function RootLayout({
   return (
     <html lang="pt-BR">
       <body
-        className={`${bangers.variable} ${nunito.variable} font-nunito antialiased text-popBlack overflow-hidden`}
+        className={`${bangers.variable} ${nunito.variable} font-ui antialiased bg-paper text-ink overflow-hidden`}
       >
         <Providers>
           <LanguageProvider>
