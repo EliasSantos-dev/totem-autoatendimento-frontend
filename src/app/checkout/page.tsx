@@ -1,328 +1,222 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { PopCard } from "@/components/ui/PopCard";
-import { PopButton } from "@/components/ui/PopButton";
-import {
-  ArrowLeft,
-  Trash2,
-  QrCode,
-  UserCircle,
-  Plus,
-  Minus,
-} from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { Plus, QrCode, ReceiptText, ShoppingBag, User } from "lucide-react";
+import { CartLine } from "@/components/cart/CartLine";
+import { IdentityField } from "@/components/cart/IdentityField";
+import { SuggestionStrip } from "@/components/cart/SuggestionStrip";
+import { Header } from "@/components/layout/Header";
+import { StepHeader } from "@/components/layout/StepHeader";
+import { useHomeButton } from "@/components/layout/useHomeButton";
+import { ProductSheet } from "@/components/product/ProductSheet";
+import { Button } from "@/components/ui/Button";
+import { OnScreenKeyboard } from "@/components/ui/OnScreenKeyboard";
+import { merch } from "@/config/merch";
+import { BACKEND_URL } from "@/lib/api";
+import { toCheckoutItems } from "@/lib/cart/cart";
+import { useCart } from "@/lib/cart/CartProvider";
+import { deriveCatalog } from "@/lib/catalog/derive";
+import { pickSuggestions, pickUpgrade } from "@/lib/catalog/merchandising";
+import { buildGroups, hasRequired } from "@/lib/catalog/selection";
+import type { Product } from "@/lib/catalog/types";
+import { useCatalog } from "@/lib/catalog/useCatalog";
+import { isCpfComplete, maskCpf } from "@/lib/cpf";
+import { formatBRL } from "@/lib/format";
+import { fill } from "@/lib/i18n/fill";
 import { useI18n } from "@/lib/i18n/i18n";
-import { categoryIcon } from "@/lib/categoryIcon";
-
-interface CartItemAddon {
-  id: string;
-  name: string;
-  price: number;
-  quantity: number;
-}
-
-interface CartItem {
-  cartItemId: string;
-  id: string;
-  name: string;
-  category: string;
-  qtd: number;
-  price: number;
-  addons?: CartItemAddon[];
-}
+import { CUSTOMER_CPF_KEY, CUSTOMER_NAME_KEY, ORDER_KEY } from "@/lib/session";
 
 export default function CheckoutScreen() {
   const router = useRouter();
   const { t } = useI18n();
+  const cart = useCart();
+  const { onHome, dialog } = useHomeButton();
+  const { data: raw } = useCatalog();
+  const catalog = useMemo(() => deriveCatalog(raw, merch), [raw]);
 
-  const [items, setItems] = useState<CartItem[]>([]);
   const [name, setName] = useState("");
   const [cpf, setCpf] = useState("");
-  const [isProcessing, setIsProcessing] = useState(false);
+  const [keyboard, setKeyboard] = useState<"name" | "cpf" | null>(null);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState(false);
+  const [sheetProduct, setSheetProduct] = useState<Product | null>(null);
 
+  // Nome/CPF sobrevivem a ir e voltar do cardápio (e o nome aparece na tela Pronto).
   useEffect(() => {
-    const savedCart = sessionStorage.getItem("totem_current_cart");
-    if (savedCart) {
-      const parsed = JSON.parse(savedCart);
-      if (parsed.items && Array.isArray(parsed.items)) {
-        setItems(parsed.items);
-      }
-    }
+    setName(sessionStorage.getItem(CUSTOMER_NAME_KEY) ?? "");
+    setCpf(sessionStorage.getItem(CUSTOMER_CPF_KEY) ?? "");
   }, []);
+  useEffect(() => {
+    if (name) sessionStorage.setItem(CUSTOMER_NAME_KEY, name);
+    else sessionStorage.removeItem(CUSTOMER_NAME_KEY);
+  }, [name]);
+  useEffect(() => {
+    if (cpf) sessionStorage.setItem(CUSTOMER_CPF_KEY, cpf);
+    else sessionStorage.removeItem(CUSTOMER_CPF_KEY);
+  }, [cpf]);
 
-  const total = items.reduce((acc, item) => {
-    const addonsTotal = item.addons ? item.addons.reduce((a: number, b: CartItemAddon) => a + b.price * b.quantity, 0) : 0;
-    return acc + (item.price + addonsTotal) * item.qtd;
-  }, 0);
+  const suggestions = useMemo(
+    () => pickSuggestions(catalog.products, merch.suggestions, cart.items.map((i) => i.id), 4),
+    [catalog.products, cart.items],
+  );
+  const groupsOf = (p: Product) => buildGroups(p.id, catalog.addons);
+  const addSuggestion = (p: Product) =>
+    hasRequired(groupsOf(p)) ? setSheetProduct(p) : cart.add(p, 1, []);
 
-  const updateQuantity = (cartItemId: string, delta: number) => {
-    setItems((prev) =>
-      prev.map((item) => {
-        // Fallback for older cart items without cartItemId
-        const idToMatch = item.cartItemId || item.id;
-        if (idToMatch === cartItemId) {
-          const newQtd = Math.max(1, item.qtd + delta);
-          return { ...item, qtd: newQtd };
-        }
-        return item;
-      })
-    );
-  };
-
-  const removeItem = (cartItemId: string) => {
-    setItems((prev) => prev.filter((i) => (i.cartItemId || i.id) !== cartItemId));
-  };
-
-  const handlePayment = async () => {
-    if (items.length === 0) return;
-    setIsProcessing(true);
-
+  const pay = async () => {
+    if (cart.items.length === 0 || sending) return;
+    setSending(true);
+    setError(false);
     try {
-      const backendUrl =
-        process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:4000";
-
-      const response = await fetch(`${backendUrl}/orders/checkout`, {
+      const res = await fetch(`${BACKEND_URL}/orders/checkout`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          customerName: name || "Cliente Totem",
-          customerCpf: cpf || "00000000000",
-          items: items.map((i) => ({
-            saiposId: i.id, // codigo_saipos — integration_code na Saipos
-            name: i.name || i.id, // nome real do produto
-            quantity: i.qtd,
-            price: i.price,
-            choice_items: (i.addons || []).map((addon: CartItemAddon) => ({
-              integration_code: addon.id,
-              desc_item: addon.name,
-              quantity: addon.quantity,
-              unit_price: addon.price,
-            })),
-          })),
+          customerName: name.trim() || "Cliente Totem",
+          customerCpf: isCpfComplete(cpf) ? cpf : "00000000000",
+          items: toCheckoutItems(cart.items),
         }),
       });
-
-      if (!response.ok) throw new Error("Erro ao gerar pedido");
-
-      const data = await response.json();
-      sessionStorage.setItem("totem_current_order", JSON.stringify(data));
-      // Save clear cart after checkout
-      sessionStorage.removeItem("totem_current_cart");
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      sessionStorage.setItem(ORDER_KEY, JSON.stringify({ ...data, total: cart.total }));
+      cart.clear();
       router.push("/pagamento");
-    } catch (error) {
-      console.error(error);
-      setIsProcessing(false);
+    } catch {
+      setSending(false);
+      setError(true);
     }
   };
 
-  if (items.length === 0) {
+  // `sending` evita piscar o estado vazio entre limpar o carrinho e navegar.
+  if (cart.items.length === 0 && !sending) {
     return (
-      <main className="flex flex-col min-h-screen bg-popWhite items-center justify-center p-6 relative overflow-hidden">
-        <div className="absolute inset-0 bg-halftone opacity-[0.05] pointer-events-none z-0"></div>
-        <motion.div 
-          initial={{ scale: 0.8, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1, y: [0, -15, 0] }}
-          transition={{ duration: 0.8, repeat: Infinity, repeatType: "reverse" }}
-          className="text-[8rem] drop-shadow-lg mb-4"
-        >
-          🛒
-        </motion.div>
-        <h1 className="font-bangers text-[5rem] text-popRed text-pop-stroke text-center z-10">
-          Seu carrinho está vazio!
-        </h1>
-        <p className="font-nunito font-bold text-2xl text-gray-500 mt-2 z-10">
-          Que tal adicionar algo gostoso?
-        </p>
-        <PopButton
-          variant="primary"
-          className="mt-10 text-3xl px-12 py-6 z-10 hover:-translate-y-2 transition-transform"
-          onClick={() => router.push("/cardapio")}
-        >
-          {t.checkout.backToMenu}
-        </PopButton>
+      <main className="h-dvh flex flex-col bg-paper overflow-hidden">
+        <Header onHome={onHome} />
+        <div className="flex-1 flex flex-col items-center justify-center gap-8 px-16 text-center">
+          <ShoppingBag size={140} strokeWidth={2} className="text-brand-red" />
+          <h1 className="font-display text-[80px] leading-none tracking-wide text-brand-red">{t.ui.emptyCart}</h1>
+          <Button variant="cta" className="h-[110px] px-12 text-[52px]" onClick={() => router.push("/cardapio")}>
+            {t.ui.seeMenu}
+          </Button>
+        </div>
+        {dialog}
       </main>
     );
   }
 
+  const sheetGroups = sheetProduct ? groupsOf(sheetProduct) : [];
+  const countLabel = cart.count === 1 ? t.ui.itemOne : fill(t.ui.itemMany, { n: cart.count });
+
   return (
-    <main className="flex min-h-screen bg-popWhite relative overflow-hidden flex-row">
-      <div className="absolute inset-0 bg-halftone opacity-[0.05] pointer-events-none z-0"></div>
+    <main className="h-dvh flex flex-col bg-paper overflow-hidden">
+      <Header onHome={onHome} />
+      <StepHeader active={0} />
 
-      {/* Left section: Cart Items */}
-      <section className="w-1/2 flex flex-col h-screen border-r-[6px] border-popBlack overflow-hidden z-10 shadow-[10px_0_20px_rgba(0,0,0,0.1)] relative bg-[url('/cartoon-bg.png')] bg-cover bg-center bg-blend-soft-light bg-opacity-20 bg-white">
-        <header className="p-8 pb-4 flex items-center gap-6 bg-white/80 backdrop-blur-sm border-b-4 border-popBlack">
+      <div className="flex-1 min-h-0 overflow-y-auto px-10 pt-[30px] pb-6 flex flex-col gap-[26px]">
+        <div className="flex items-center justify-between gap-4">
+          <h1 className="font-display text-[72px] leading-none tracking-wide text-brand-red">{t.ui.yourOrderTitle}</h1>
+          <Button variant="pill" className="px-[22px] py-3.5 text-[22px]" onClick={() => router.push("/cardapio")}>
+            <Plus size={26} strokeWidth={3} />
+            {t.ui.addMore}
+          </Button>
+        </div>
+
+        <div className="flex flex-col gap-3.5">
+          {cart.items.map((item) => (
+            <CartLine
+              key={item.cartItemId}
+              item={item}
+              onQty={(q) => cart.setQty(item.cartItemId, q)}
+              onRemove={() => cart.remove(item.cartItemId)}
+            />
+          ))}
+        </div>
+
+        <SuggestionStrip products={suggestions} onAdd={addSuggestion} />
+
+        <div className="flex gap-3.5">
+          <IdentityField
+            label={t.ui.nameLabel}
+            value={name}
+            placeholder={t.ui.tapToType}
+            icon={User}
+            onClick={() => setKeyboard("name")}
+          />
+          <IdentityField
+            label={t.ui.cpfLabel}
+            value={cpf ? maskCpf(cpf) : ""}
+            placeholder={t.ui.tapToType}
+            icon={ReceiptText}
+            note={cpf && !isCpfComplete(cpf) ? t.ui.cpfInvalid : undefined}
+            onClick={() => setKeyboard("cpf")}
+          />
+        </div>
+      </div>
+
+      <div className="shrink-0 bg-ink px-10 pt-6 pb-[30px] flex flex-col gap-3">
+        {error && <p className="font-ui font-black text-[22px] text-brand-yellow text-center">{t.ui.checkoutError}</p>}
+        <div className="flex items-center gap-7">
+          <div className="flex flex-col">
+            <span className="font-ui font-bold text-[22px] text-card/70">
+              {t.ui.total} · {countLabel}
+            </span>
+            <span className="font-display text-[76px] leading-none tracking-wide text-brand-yellow">
+              {formatBRL(cart.total)}
+            </span>
+          </div>
           <button
-            onClick={() => router.back()}
-            className="p-4 bg-popWhite rounded-full border-[4px] border-popBlack hover:bg-popYellow transition-colors shadow-[4px_4px_0_0_#000] active:shadow-none active:translate-y-1 active:translate-x-1"
+            type="button"
+            disabled={sending}
+            onClick={pay}
+            className="press flex-1 h-[124px] rounded-[30px] bg-brand-red border-4 border-brand-yellow flex items-center justify-center gap-[18px] disabled:opacity-70"
           >
-            <ArrowLeft size={36} strokeWidth={3} />
+            <QrCode size={52} className="text-brand-yellow" />
+            <span className="font-display text-[58px] leading-none tracking-wider text-brand-yellow">
+              {sending ? t.ui.generatingPix : t.ui.payWithPix}
+            </span>
           </button>
-          <h1 className="font-bangers text-5xl text-popRed text-pop-stroke tracking-wider">
-            {t.checkout.title}
-          </h1>
-        </header>
-
-        <div className="flex-1 overflow-y-auto px-8 py-8 flex flex-col gap-6">
-          <AnimatePresence>
-            {items.map((item) => {
-              const itemTotal = item.price + (item.addons?.reduce((a: number, b: CartItemAddon) => a + b.price * b.quantity, 0) || 0);
-              const identifier = item.cartItemId || item.id;
-              
-              return (
-                <motion.div
-                  layout
-                  initial={{ opacity: 0, scale: 0.9, x: -30 }}
-                  animate={{ opacity: 1, scale: 1, x: 0 }}
-                  exit={{ opacity: 0, scale: 0.8, x: 50 }}
-                  transition={{ type: "spring", stiffness: 300, damping: 25 }}
-                  key={identifier}
-                >
-                  <PopCard
-                    variant="white"
-                    className="flex flex-col p-0 overflow-hidden"
-                  >
-                    <div className="flex items-center p-6">
-                      {/* Icon */}
-                      <div className="w-20 h-20 bg-popYellow rounded-[1.5rem] border-4 border-popBlack flex items-center justify-center text-4xl shadow-[4px_4px_0_0_#000] mr-6">
-                        {categoryIcon(item.category)}
-                      </div>
-                      
-                      <div className="flex-1">
-                        <h3 className="font-bangers text-3xl mb-1 text-popBlack leading-none line-clamp-2">
-                          {item.name}
-                        </h3>
-                        <p className="font-bangers text-2xl text-popRed">
-                          R$ {itemTotal.toFixed(2)}
-                        </p>
-                      </div>
-
-                      <div className="flex items-center gap-4 bg-gray-100 p-2 rounded-2xl border-[3px] border-popBlack ml-4">
-                        <button
-                          onClick={() => updateQuantity(identifier, -1)}
-                          className="p-3 bg-white rounded-xl border-2 border-popBlack active:bg-gray-200 transition-colors"
-                        >
-                          <Minus size={24} />
-                        </button>
-                        <span className="font-bangers text-3xl w-8 text-center">
-                          {item.qtd}
-                        </span>
-                        <button
-                          onClick={() => updateQuantity(identifier, 1)}
-                          className="p-3 bg-popYellow rounded-xl border-2 border-popBlack active:bg-yellow-300 transition-colors"
-                        >
-                          <Plus size={24} />
-                        </button>
-                      </div>
-
-                      <button
-                        onClick={() => removeItem(identifier)}
-                        className="p-4 ml-6 bg-red-100 text-popRed rounded-2xl border-[3px] border-popRed hover:bg-popRed hover:text-white transition-colors"
-                      >
-                        <Trash2 size={32} />
-                      </button>
-                    </div>
-
-                    {/* Addons List */}
-                    {item.addons && item.addons.length > 0 && (
-                      <div className="bg-gray-50 border-t-4 border-popBlack p-4 px-6 flex flex-col gap-2">
-                        <span className="font-bangers text-xl text-gray-500 uppercase tracking-wide">Adicionais:</span>
-                        {item.addons.map((addon: CartItemAddon, idx: number) => (
-                           <div key={idx} className="flex justify-between items-center text-lg font-nunito font-bold text-gray-700 bg-white p-2 px-4 rounded-xl border-2 border-dashed border-gray-300">
-                              <span><span className="text-popRed">{addon.quantity}x</span> {addon.name}</span>
-                              <span>+ R$ {(addon.price * addon.quantity).toFixed(2)}</span>
-                           </div>
-                        ))}
-                      </div>
-                    )}
-                  </PopCard>
-                </motion.div>
-              );
-            })}
-          </AnimatePresence>
         </div>
-      </section>
+      </div>
 
-      {/* Right section: Customer & Payment */}
-      <section className="w-1/2 flex flex-col h-screen p-10 bg-popYellow z-10 justify-between">
-        <div className="flex flex-col gap-6 w-full max-w-lg mx-auto mt-8">
-          <div className="flex items-center gap-4 mb-4">
-            <UserCircle size={48} className="text-popBlack" />
-            <h2 className="font-bangers text-[3.5rem] leading-none text-popBlack">
-              {t.checkout.identification} <br />
-              <span className="text-2xl text-gray-700 font-nunito font-bold">
-                {t.checkout.optional}
-              </span>
-            </h2>
-          </div>
+      <OnScreenKeyboard
+        open={keyboard === "name"}
+        mode="alpha"
+        title={t.ui.nameLabel}
+        value={name}
+        maxLength={30}
+        doneLabel={t.ui.ok}
+        onChange={setName}
+        onClose={() => setKeyboard(null)}
+      />
+      <OnScreenKeyboard
+        open={keyboard === "cpf"}
+        mode="numeric"
+        title={t.ui.cpfLabel}
+        value={cpf}
+        maxLength={11}
+        display={maskCpf}
+        doneLabel={t.ui.ok}
+        onChange={setCpf}
+        onClose={() => setKeyboard(null)}
+      />
 
-          <PopCard variant="white" className="w-full flex flex-col gap-6 p-8 relative overflow-hidden">
-            {/* Pop art accent */}
-            <div className="absolute -top-10 -right-10 w-32 h-32 bg-popRed rounded-full mix-blend-multiply opacity-20 filter blur-xl"></div>
-            <div className="absolute -bottom-10 -left-10 w-32 h-32 bg-blue-300 rounded-full mix-blend-multiply opacity-20 filter blur-xl"></div>
+      {sheetProduct && (
+        <ProductSheet
+          key={sheetProduct.id}
+          product={sheetProduct}
+          groups={sheetGroups}
+          upgrade={pickUpgrade(sheetGroups, merch.upgradePriority)}
+          onClose={() => setSheetProduct(null)}
+          onAdd={(p, q, s) => {
+            setSheetProduct(null);
+            cart.add(p, q, s);
+          }}
+        />
+      )}
 
-            <div className="relative z-10">
-              <label className="font-bangers text-2xl tracking-wide uppercase text-popBlack">
-                {t.checkout.nameLabel}
-              </label>
-              <input
-                type="text"
-                className="w-full mt-2 p-5 text-2xl font-nunito font-bold border-[4px] border-popBlack rounded-2xl bg-white focus:outline-none focus:bg-yellow-50 focus:-translate-y-1 transition-all shadow-[4px_4px_0_0_#000] focus:shadow-[8px_8px_0_0_#000]"
-                placeholder={t.checkout.namePlaceholder}
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-              />
-            </div>
-            <div className="relative z-10">
-              <label className="font-bangers text-2xl tracking-wide uppercase text-popBlack">
-                {t.checkout.cpfLabel}
-              </label>
-              <input
-                type="text"
-                className="w-full mt-2 p-5 text-2xl font-nunito font-bold border-[4px] border-popBlack rounded-2xl bg-white focus:outline-none focus:bg-yellow-50 focus:-translate-y-1 transition-all shadow-[4px_4px_0_0_#000] focus:shadow-[8px_8px_0_0_#000]"
-                placeholder={t.checkout.cpfPlaceholder}
-                value={cpf}
-                onChange={(e) => setCpf(e.target.value)}
-              />
-            </div>
-          </PopCard>
-        </div>
-
-        <div className="flex flex-col gap-6 w-full max-w-lg mx-auto pb-8">
-          <div className="bg-popBlack border-[6px] border-white p-6 rounded-[2rem] flex justify-between items-center shadow-[8px_8px_0px_#000] text-popWhite mt-8 relative transform -rotate-1 hover:rotate-0 transition-transform">
-            <span className="font-bangers text-3xl tracking-widest uppercase text-gray-300">
-              {t.checkout.totalToPay}
-            </span>
-            <span className="font-bangers text-5xl text-popYellow drop-shadow-[2px_2px_0_rgba(0,0,0,1)]">
-              R$ {total.toFixed(2)}
-            </span>
-          </div>
-
-          <PopButton
-            variant="primary"
-            fullWidth
-            className="text-4xl h-28 mt-2 animate-in zoom-in duration-300 relative overflow-hidden group shadow-[8px_8px_0_0_#000] hover:shadow-[12px_12px_0_0_#000]"
-            disabled={items.length === 0 || isProcessing}
-            onClick={handlePayment}
-          >
-            {isProcessing ? (
-              <span className="animate-pulse">{t.checkout.generatingPix}</span>
-            ) : (
-              <motion.div 
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                className="flex items-center justify-center gap-4 w-full h-full"
-              >
-                <div className="bg-white p-2 rounded-xl text-popRed border-[3px] border-popBlack transform rotate-6 group-hover:-rotate-6 transition-transform">
-                  <QrCode size={40} strokeWidth={3} />
-                </div>
-                <span className="uppercase tracking-wide">{t.checkout.payWithPix}</span>
-              </motion.div>
-            )}
-          </PopButton>
-        </div>
-      </section>
+      {dialog}
     </main>
   );
 }
