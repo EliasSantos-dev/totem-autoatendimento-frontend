@@ -1,5 +1,8 @@
+import { ui } from "./ui";
+
 export const translations = {
   pt: {
+    ui: ui.pt,
     home: {
       cta: "TOQUE PARA PEDIR",
       footer: "A VERDADEIRA EXPERIÊNCIA 90S",
@@ -52,6 +55,7 @@ export const translations = {
     },
   },
   en: {
+    ui: ui.en,
     home: {
       cta: "TAP TO ORDER",
       footer: "THE REAL 90S EXPERIENCE",
@@ -104,6 +108,7 @@ export const translations = {
     },
   },
   es: {
+    ui: ui.es,
     home: {
       cta: "TOCA PARA PEDIR",
       footer: "LA VERDADERA EXPERIENCIA 90S",
