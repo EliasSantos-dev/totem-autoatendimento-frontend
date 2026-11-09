@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { translations, Language, TranslationKeys } from "./translations";
 
 interface i18nContextType {
@@ -15,22 +15,19 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const [language, setLanguageState] = useState<Language>("pt");
 
   useEffect(() => {
-    const savedLang = sessionStorage.getItem("totem_language") as Language;
-    if (savedLang && translations[savedLang]) {
-      setLanguageState(savedLang);
-    }
+    const saved = sessionStorage.getItem("totem_language") as Language | null;
+    if (saved && translations[saved]) setLanguageState(saved);
   }, []);
 
-  const setLanguage = (lang: Language) => {
+  const setLanguage = useCallback((lang: Language) => {
     setLanguageState(lang);
     sessionStorage.setItem("totem_language", lang);
-  };
+  }, []);
 
-  const value = {
-    language,
-    setLanguage,
-    t: translations[language],
-  };
+  const value = useMemo(
+    () => ({ language, setLanguage, t: translations[language] }),
+    [language, setLanguage],
+  );
 
   return <i18nContext.Provider value={value}>{children}</i18nContext.Provider>;
 }
