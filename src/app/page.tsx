@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
+import { Mascot } from "@/components/ui/Mascot";
 import { ProductImage } from "@/components/ui/ProductImage";
 import { merch } from "@/config/merch";
 import { deriveCatalog } from "@/lib/catalog/derive";
@@ -69,6 +70,10 @@ export default function AttractScreen() {
       />
 
       <div className="flex flex-col items-center gap-7">
+        <div className="relative">
+        {/* Mascote atrás do card: só a cabeça e a patinha aparecem por cima. */}
+        <Mascot pose="acenando" size={337} float className="absolute right-[13px] -top-[190px] z-0" priority />
+        <div className="relative z-10">
         <AnimatePresence mode="wait">
           {item ? (
             <motion.div
@@ -97,6 +102,8 @@ export default function AttractScreen() {
             <div key="skeleton" className="w-[780px] h-[760px] rounded-[36px] border-[5px] border-ink/20 bg-card/50" />
           )}
         </AnimatePresence>
+        </div>
+        </div>
 
         {featured.length > 1 && (
           <div className="flex items-center gap-3">

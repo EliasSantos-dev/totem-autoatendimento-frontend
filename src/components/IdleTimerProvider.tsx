@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { Mascot } from "@/components/ui/Mascot";
 import { Modal } from "@/components/ui/Modal";
 import { useCart } from "@/lib/cart/CartProvider";
 import { useI18n } from "@/lib/i18n/i18n";
@@ -81,7 +82,10 @@ export function IdleTimerProvider({ children }: { children: React.ReactNode }) {
   return (
     <>
       {children}
-      <Modal open={showWarning}>
+      <Modal
+        open={showWarning}
+        mascot={<Mascot pose="coracoes" size={280} className="absolute right-[80px] -top-[250px] z-0" />}
+      >
         <div data-idle-warning className="contents">
           <h2 className="font-display text-[112px] leading-none tracking-wide text-brand-red">{t.ui.stillThere}</h2>
           <div className="relative w-[260px] h-[260px]">

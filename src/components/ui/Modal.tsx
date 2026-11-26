@@ -4,7 +4,16 @@ import React from "react";
 import { AnimatePresence, motion } from "framer-motion";
 
 /** Diálogo central amarelo (aviso de inatividade, confirmação, chamar atendente). */
-export function Modal({ open, children }: { open: boolean; children: React.ReactNode }) {
+export function Modal({
+  open,
+  children,
+  mascot,
+}: {
+  open: boolean;
+  children: React.ReactNode;
+  /** Decoração atrás da caixa (ex.: mascote espiando por cima). */
+  mascot?: React.ReactNode;
+}) {
   return (
     <AnimatePresence>
       {open && (
@@ -19,9 +28,12 @@ export function Modal({ open, children }: { open: boolean; children: React.React
             animate={{ scale: 1, y: 0 }}
             exit={{ scale: 0.92, opacity: 0 }}
             transition={{ duration: 0.25 }}
-            className="w-[880px] bg-brand-yellow border-[6px] border-ink rounded-[48px] shadow-[16px_16px_0_0_#1a1414] px-[60px] pt-14 pb-[52px] flex flex-col items-center gap-[30px] text-center"
+            className="relative w-[880px]"
           >
-            {children}
+            {mascot}
+            <div className="relative z-10 bg-brand-yellow border-[6px] border-ink rounded-[48px] shadow-[16px_16px_0_0_#1a1414] px-[60px] pt-14 pb-[52px] flex flex-col items-center gap-[30px] text-center">
+              {children}
+            </div>
           </motion.div>
         </motion.div>
       )}

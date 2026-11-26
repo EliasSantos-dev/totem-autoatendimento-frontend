@@ -10,6 +10,8 @@ import { CategoryRail } from "@/components/menu/CategoryRail";
 import { MenuSection } from "@/components/menu/MenuSection";
 import { MenuError, MenuSkeleton } from "@/components/menu/MenuStates";
 import { ProductSheet } from "@/components/product/ProductSheet";
+import { Mascot } from "@/components/ui/Mascot";
+import { useI18n } from "@/lib/i18n/i18n";
 import { merch } from "@/config/merch";
 import { useCart } from "@/lib/cart/CartProvider";
 import { deriveCatalog } from "@/lib/catalog/derive";
@@ -24,6 +26,7 @@ const sectionId = (i: number) => `sec-${i}`;
 export default function CardapioScreen() {
   const router = useRouter();
   const cart = useCart();
+  const { t } = useI18n();
   const { onHome, dialog } = useHomeButton();
   const { data: raw, isLoading, isError, refetch } = useCatalog();
   const catalog = useMemo(() => deriveCatalog(raw, merch), [raw]);
@@ -83,6 +86,14 @@ export default function CardapioScreen() {
             onSelect={jumpTo}
           />
           <div ref={scrollRef} className="flex-1 overflow-y-auto px-8 pt-8 pb-10 flex flex-col gap-11">
+            {/* Faixa da marca: mascote apontando pros produtos (rola junto). */}
+            <div className="relative shrink-0 mt-12 h-[210px] bg-brand-red border-[5px] border-ink rounded-[32px] shadow-hard flex items-center pl-[270px] pr-9">
+              <Mascot pose="apontando" size={244} className="absolute left-3.5 -top-[70px]" />
+              <div className="flex flex-col gap-1.5">
+                <p className="font-display text-[64px] leading-none tracking-wide text-brand-yellow">{t.ui.menuBannerTitle}</p>
+                <p className="font-ui font-extrabold text-[28px] text-card">{t.ui.menuBannerSub}</p>
+              </div>
+            </div>
             {catalog.categories.map((c, i) => (
               <MenuSection
                 key={c.name}

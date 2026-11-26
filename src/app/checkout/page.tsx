@@ -25,6 +25,7 @@ import { isCpfComplete, maskCpf } from "@/lib/cpf";
 import { formatBRL } from "@/lib/format";
 import { fill } from "@/lib/i18n/fill";
 import { useI18n } from "@/lib/i18n/i18n";
+import { Mascot } from "@/components/ui/Mascot";
 import { CUSTOMER_CPF_KEY, CUSTOMER_NAME_KEY, ORDER_KEY } from "@/lib/session";
 
 export default function CheckoutScreen() {
@@ -152,6 +153,14 @@ export default function CheckoutScreen() {
             note={cpf && !isCpfComplete(cpf) ? t.ui.cpfInvalid : undefined}
             onClick={() => setKeyboard("cpf")}
           />
+        </div>
+
+        {/* Fim da lista: mascote com a bandeja chamando pro pagamento (rola junto). */}
+        <div className="flex items-end justify-end gap-6 pt-4">
+          <div className="mb-24 max-w-[420px] bg-card border-[5px] border-ink rounded-[36px] shadow-hard px-7 py-5">
+            <p className="font-display text-[44px] leading-[1.05] tracking-wide text-brand-red">{t.ui.cartBubble}</p>
+          </div>
+          <Mascot pose="bandeja" size={295} />
         </div>
       </div>
 

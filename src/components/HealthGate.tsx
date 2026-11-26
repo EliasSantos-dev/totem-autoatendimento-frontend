@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { Check, LoaderCircle, TriangleAlert, X } from "lucide-react";
 import { BACKEND_URL } from "@/lib/api";
+import { Mascot } from "@/components/ui/Mascot";
 
 interface HealthCheck {
   key: string;
@@ -65,7 +66,9 @@ function DiagnosticScreen({ status, report }: { status: Status; report: HealthRe
         : "ESTAMOS QUASE LÁ!";
 
   return (
-    <main className="min-h-dvh bg-brand-yellow flex items-center justify-center p-10">
+    <main className="min-h-dvh bg-brand-yellow flex flex-col items-center justify-center gap-6 p-10">
+      {/* Mascote na chapa: "o totem está esquentando". */}
+      <Mascot pose="chapa" size={300} float priority />
       <div className="w-full max-w-[880px] bg-card border-[5px] border-ink rounded-[40px] shadow-hard-lg overflow-hidden">
         <div className="bg-brand-red border-b-[5px] border-ink px-10 py-7 flex items-center gap-5">
           <LoaderCircle size={48} strokeWidth={3} className="text-brand-yellow animate-spin" />

@@ -10,6 +10,7 @@ import { Modal } from "@/components/ui/Modal";
 import { BACKEND_URL } from "@/lib/api";
 import { formatBRL } from "@/lib/format";
 import { useI18n } from "@/lib/i18n/i18n";
+import { Mascot } from "@/components/ui/Mascot";
 import { qrSource, type PixData } from "@/lib/pix";
 import { ORDER_KEY, clearCustomer, readOrder } from "@/lib/session";
 
@@ -117,9 +118,11 @@ export default function PaymentScreen() {
           </div>
         </div>
 
-        <div className="rounded-full bg-card border-[2.5px] border-ink px-[30px] py-[18px] flex items-center gap-3.5">
+        <div className="relative rounded-full bg-card border-[2.5px] border-ink px-[30px] py-[18px] flex items-center gap-3.5">
           <LoaderCircle size={36} strokeWidth={2.5} className="text-brand-red animate-spin" />
           <span className="font-ui font-black text-[26px] text-ink">{t.ui.waiting}</span>
+          {/* Mascote já esquentando a chapa enquanto o PIX não cai. */}
+          <Mascot pose="chapa" size={190} className="absolute left-full -ml-2 -top-[110px]" />
         </div>
 
         <div className="w-full grid grid-cols-3 gap-4">

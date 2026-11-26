@@ -57,6 +57,9 @@ const pt = {
   leaveMsg: "Os itens do carrinho serão descartados e o totem volta ao início.",
   leaveYes: "SIM, CANCELAR",
   leaveNo: "Continuar pedido",
+  menuBannerTitle: "ESCOLHE AÍ, PLAYER!",
+  menuBannerSub: "Toque no + pra montar teu pedido",
+  cartBubble: "TUDO CERTO? BORA PAGAR!",
 };
 
 export type UiStrings = typeof pt;
@@ -120,6 +123,9 @@ const en: UiStrings = {
   leaveMsg: "The items in your cart will be discarded and the kiosk restarts.",
   leaveYes: "YES, CANCEL",
   leaveNo: "Keep ordering",
+  menuBannerTitle: "PICK YOUR GAME, PLAYER!",
+  menuBannerSub: "Tap + to build your order",
+  cartBubble: "ALL SET? LET'S PAY!",
 };
 
 const es: UiStrings = {
@@ -181,6 +187,9 @@ const es: UiStrings = {
   leaveMsg: "Los artículos del carrito se descartarán y el tótem vuelve al inicio.",
   leaveYes: "SÍ, CANCELAR",
   leaveNo: "Seguir pidiendo",
+  menuBannerTitle: "¡ELIGE, PLAYER!",
+  menuBannerSub: "Toca + para armar tu pedido",
+  cartBubble: "¿TODO LISTO? ¡A PAGAR!",
 };
 
 export const ui = { pt, en, es };
